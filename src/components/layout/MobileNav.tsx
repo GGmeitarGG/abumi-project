@@ -7,8 +7,10 @@ const navItems = [
   { href: "/", label: "בית", emoji: "🏠" },
   { href: "/games", label: "משחקים", emoji: "🎮" },
   { href: "/brain-games", label: "חשיבה", emoji: "🧠" },
+  { href: "/challenges", label: "אתגרים", emoji: "🧩" },
   { href: "/coloring", label: "צביעה", emoji: "🎨" },
   { href: "/calm", label: "רוגע", emoji: "🌙" },
+  { href: "/contact", label: "צור קשר", emoji: "📬" },
 ];
 
 export function MobileNav() {

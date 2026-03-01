@@ -65,3 +65,53 @@ model Challenge {
   @@index([sortOrder])
   @@index([createdAt])
 }
+
+model Question {
+  id        String   @id @default(cuid())
+  gameType  String
+  data      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([gameType])
+}
+
+model GameConfig {
+  gameType      String  @id
+  questionCount Int     @default(15)
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model ContactReason {
+  id        String           @id @default(cuid())
+  label     String
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  messages  ContactMessage[]
+
+  @@index([sortOrder])
+  @@index([isActive, sortOrder])
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  reasonId  String
+  name      String
+  message   String
+  imageData String?
+  isRead    Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  reason    ContactReason @relation(fields: [reasonId], references: [id])
+
+  @@index([createdAt])
+  @@index([isRead, createdAt])
+  @@index([reasonId])
+}

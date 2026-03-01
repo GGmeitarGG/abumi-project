@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 const ROWS = 6;
 const COLS = 7;
@@ -82,6 +84,7 @@ function aiMove(board: Board): number {
 }
 
 export default function ConnectFourPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("connect-four");
   const [board, setBoard] = useState<Board>(createBoard);
   const [isPlayerTurn, setIsPlayerTurn] = useState(true);
   const [winner, setWinner] = useState<Cell | null>(null);
@@ -100,6 +103,8 @@ export default function ConnectFourPage() {
       if (animRef.current) clearTimeout(animRef.current);
     };
   }, []);
+
+  useEffect(() => { if (winner === 1) submitScore(1); }, [winner, submitScore]);
 
   const animateDrop = useCallback(
     (newBoard: Board, col: number, targetRow: number, player: Cell, cb: () => void) => {
@@ -202,7 +207,9 @@ export default function ConnectFourPage() {
     winCells?.some(([wr, wc]) => wr === r && wc === c) ?? false;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-4 sm:mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -289,6 +296,11 @@ export default function ConnectFourPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="connect-four" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

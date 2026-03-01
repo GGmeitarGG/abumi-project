@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 interface Item {
   emoji: string;
@@ -22,7 +24,7 @@ interface PreparedRound {
   explanation: string;
 }
 
-const ALL_ROUNDS: RoundDef[] = [
+const FALLBACK_ROUNDS: RoundDef[] = [
   { category: "פירות", items: [{ emoji: "🍎", label: "תפוח" }, { emoji: "🍌", label: "בננה" }, { emoji: "🍊", label: "תפוז" }], odd: { emoji: "🚗", label: "מכונית" }, explanation: "מכונית אינה פרי" },
   { category: "בעלי חיים", items: [{ emoji: "🐕", label: "כלב" }, { emoji: "🐈", label: "חתול" }, { emoji: "🐰", label: "ארנב" }], odd: { emoji: "📚", label: "ספר" }, explanation: "ספר אינו בעל חיים" },
   { category: "כלי רכב", items: [{ emoji: "🚗", label: "מכונית" }, { emoji: "🚌", label: "אוטובוס" }, { emoji: "✈️", label: "מטוס" }], odd: { emoji: "🌸", label: "פרח" }, explanation: "פרח אינו כלי רכב" },
@@ -30,25 +32,11 @@ const ALL_ROUNDS: RoundDef[] = [
   { category: "חלקי גוף", items: [{ emoji: "👁️", label: "עין" }, { emoji: "👂", label: "אוזן" }, { emoji: "👃", label: "אף" }], odd: { emoji: "🌳", label: "עץ" }, explanation: "עץ אינו חלק מהגוף" },
   { category: "ציוד לימודי", items: [{ emoji: "✏️", label: "עיפרון" }, { emoji: "📏", label: "סרגל" }, { emoji: "📓", label: "מחברת" }], odd: { emoji: "🍕", label: "פיצה" }, explanation: "פיצה אינה ציוד לימודי" },
   { category: "מזג אוויר", items: [{ emoji: "☀️", label: "שמש" }, { emoji: "🌧️", label: "גשם" }, { emoji: "❄️", label: "שלג" }], odd: { emoji: "🪑", label: "כיסא" }, explanation: "כיסא אינו תופעת מזג אוויר" },
-  { category: "ביגוד", items: [{ emoji: "👕", label: "חולצה" }, { emoji: "👖", label: "מכנסיים" }, { emoji: "🧦", label: "גרביים" }], odd: { emoji: "🏀", label: "כדור" }, explanation: "כדור אינו בגד" },
-  { category: "מזון מהיר", items: [{ emoji: "🍕", label: "פיצה" }, { emoji: "🍔", label: "המבורגר" }, { emoji: "🌭", label: "נקניקייה" }], odd: { emoji: "🎈", label: "בלון" }, explanation: "בלון אינו מזון" },
   { category: "ספורט", items: [{ emoji: "⚽", label: "כדורגל" }, { emoji: "🏀", label: "כדורסל" }, { emoji: "🎾", label: "טניס" }], odd: { emoji: "📱", label: "טלפון" }, explanation: "טלפון אינו ענף ספורט" },
-  { category: "יצורי ים", items: [{ emoji: "🐟", label: "דג" }, { emoji: "🐙", label: "תמנון" }, { emoji: "🦀", label: "סרטן" }], odd: { emoji: "🎩", label: "כובע" }, explanation: "כובע אינו יצור ים" },
-  { category: "רהיטים", items: [{ emoji: "🪑", label: "כיסא" }, { emoji: "🛋️", label: "ספה" }, { emoji: "🛏️", label: "מיטה" }], odd: { emoji: "🌈", label: "קשת" }, explanation: "קשת אינה רהיט" },
-  { category: "צמחים", items: [{ emoji: "🌳", label: "עץ" }, { emoji: "🌸", label: "פרח" }, { emoji: "🌿", label: "עשב" }], odd: { emoji: "🎵", label: "מוזיקה" }, explanation: "מוזיקה אינה צמח" },
   { category: "משקאות", items: [{ emoji: "🥛", label: "חלב" }, { emoji: "☕", label: "קפה" }, { emoji: "🧃", label: "מיץ" }], odd: { emoji: "🎒", label: "תיק" }, explanation: "תיק אינו משקה" },
   { category: "קינוחים", items: [{ emoji: "🍰", label: "עוגה" }, { emoji: "🍦", label: "גלידה" }, { emoji: "🍫", label: "שוקולד" }], odd: { emoji: "🚲", label: "אופניים" }, explanation: "אופניים אינם קינוח" },
-  { category: "מבנים", items: [{ emoji: "🏠", label: "בית" }, { emoji: "🏫", label: "בית ספר" }, { emoji: "🏥", label: "בית חולים" }], odd: { emoji: "🌙", label: "ירח" }, explanation: "ירח אינו מבנה" },
-  { category: "עונות השנה", items: [{ emoji: "🌸", label: "אביב" }, { emoji: "☀️", label: "קיץ" }, { emoji: "🍂", label: "סתיו" }], odd: { emoji: "🎭", label: "תיאטרון" }, explanation: "תיאטרון אינו עונה" },
   { category: "ירקות", items: [{ emoji: "🥕", label: "גזר" }, { emoji: "🥒", label: "מלפפון" }, { emoji: "🍅", label: "עגבנייה" }], odd: { emoji: "🎯", label: "מטרה" }, explanation: "מטרה אינה ירק" },
-  { category: "חרקים", items: [{ emoji: "🐝", label: "דבורה" }, { emoji: "🦋", label: "פרפר" }, { emoji: "🐛", label: "זחל" }], odd: { emoji: "🎨", label: "צבע" }, explanation: "צבע אינו חרק" },
-  { category: "ציפורים", items: [{ emoji: "🦜", label: "תוכי" }, { emoji: "🦅", label: "נשר" }, { emoji: "🐧", label: "פינגווין" }], odd: { emoji: "🎪", label: "קרקס" }, explanation: "קרקס אינו ציפור" },
-  { category: "מקצועות", items: [{ emoji: "👨‍⚕️", label: "רופא" }, { emoji: "👨‍🏫", label: "מורה" }, { emoji: "👨‍🍳", label: "טבח" }], odd: { emoji: "🏔️", label: "הר" }, explanation: "הר אינו מקצוע" },
   { category: "רגשות", items: [{ emoji: "😀", label: "שמח" }, { emoji: "😢", label: "עצוב" }, { emoji: "😡", label: "כועס" }], odd: { emoji: "🏠", label: "בית" }, explanation: "בית אינו רגש" },
-  { category: "כלי מטבח", items: [{ emoji: "🍽️", label: "צלחת" }, { emoji: "🥄", label: "כפית" }, { emoji: "🔪", label: "סכין" }], odd: { emoji: "🎸", label: "גיטרה" }, explanation: "גיטרה אינה כלי מטבח" },
-  { category: "צורות", items: [{ emoji: "⭐", label: "כוכב" }, { emoji: "🔵", label: "עיגול" }, { emoji: "🔺", label: "משולש" }], odd: { emoji: "🐕", label: "כלב" }, explanation: "כלב אינו צורה" },
-  { category: "חגים", items: [{ emoji: "🕯️", label: "חנוכה" }, { emoji: "🍎", label: "ראש השנה" }, { emoji: "🌿", label: "סוכות" }], odd: { emoji: "🚀", label: "טיל" }, explanation: "טיל אינו חג" },
-  { category: "כוכבי לכת", items: [{ emoji: "🪐", label: "שבתאי" }, { emoji: "🔴", label: "מאדים" }, { emoji: "🟤", label: "צדק" }], odd: { emoji: "🍌", label: "בננה" }, explanation: "בננה אינה כוכב לכת" },
 ];
 
 function prepareRound(def: RoundDef): PreparedRound {
@@ -65,11 +53,11 @@ function prepareRound(def: RoundDef): PreparedRound {
   };
 }
 
-const ROUNDS_PER_GAME = 12;
-
 export default function OddOneOutPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("odd-one-out");
   const [phase, setPhase] = useState<"menu" | "play" | "end">("menu");
   const [rounds, setRounds] = useState<PreparedRound[]>([]);
+  const [totalRounds, setTotalRounds] = useState(12);
   const [roundIdx, setRoundIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -78,11 +66,30 @@ export default function OddOneOutPage() {
 
   const current = rounds[roundIdx] ?? null;
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     if (fbTimer.current) clearTimeout(fbTimer.current);
-    const shuffled = [...ALL_ROUNDS].sort(() => Math.random() - 0.5);
-    const selected = shuffled.slice(0, ROUNDS_PER_GAME).map(prepareRound);
+    try {
+      const res = await fetch("/api/questions/odd-one-out");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.questions?.length > 0) {
+          const defs = data.questions as RoundDef[];
+          const prepared = defs.map(prepareRound);
+          setRounds(prepared);
+          setTotalRounds(prepared.length);
+          setRoundIdx(0);
+          setScore(0);
+          setChosen(null);
+          setFb(null);
+          setPhase("play");
+          return;
+        }
+      }
+    } catch { /* fallback */ }
+    const shuffled = [...FALLBACK_ROUNDS].sort(() => Math.random() - 0.5);
+    const selected = shuffled.slice(0, 12).map(prepareRound);
     setRounds(selected);
+    setTotalRounds(selected.length);
     setRoundIdx(0);
     setScore(0);
     setChosen(null);
@@ -97,6 +104,10 @@ export default function OddOneOutPage() {
     [],
   );
 
+  useEffect(() => {
+    if (phase === "end" && score > 0) submitScore(score);
+  }, [phase, score, submitScore]);
+
   const handlePick = (idx: number) => {
     if (fb !== null || !current) return;
 
@@ -106,7 +117,7 @@ export default function OddOneOutPage() {
     setFb(ok ? "correct" : "wrong");
 
     fbTimer.current = setTimeout(() => {
-      if (roundIdx >= ROUNDS_PER_GAME - 1) {
+      if (roundIdx >= totalRounds - 1) {
         setPhase("end");
       } else {
         setRoundIdx((r) => r + 1);
@@ -124,7 +135,9 @@ export default function OddOneOutPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -151,14 +164,14 @@ export default function OddOneOutPage() {
         <>
           <div className="mb-4 flex items-center justify-between text-sm text-body">
             <span>
-              שאלה <strong>{roundIdx + 1}</strong> מתוך {ROUNDS_PER_GAME}
+              שאלה <strong>{roundIdx + 1}</strong> מתוך {totalRounds}
             </span>
             <span>✅ {score}</span>
           </div>
           <div className="mb-6 overflow-hidden rounded-full bg-edge">
             <div
               className="h-2 rounded-full bg-primary transition-all duration-500"
-              style={{ width: `${((roundIdx + 1) / ROUNDS_PER_GAME) * 100}%` }}
+              style={{ width: `${((roundIdx + 1) / totalRounds) * 100}%` }}
             />
           </div>
 
@@ -195,14 +208,14 @@ export default function OddOneOutPage() {
         <div className="animate-pop rounded-3xl bg-peach-light p-8 text-center">
           <p className="mb-2 text-3xl">🎉</p>
           <p className="text-2xl font-bold text-heading">
-            {score} מתוך {ROUNDS_PER_GAME}
+            {score} מתוך {totalRounds}
           </p>
           <p className="mt-2 text-lg">
-            {score >= 11
+            {score >= totalRounds * 0.9
               ? "מבריק! 🧠"
-              : score >= 9
+              : score >= totalRounds * 0.7
                 ? "מעולה! 🌟"
-                : score >= 6
+                : score >= totalRounds * 0.5
                   ? "כל הכבוד! 👏"
                   : "ניסיון טוב! 💪"}
           </p>
@@ -214,6 +227,11 @@ export default function OddOneOutPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="odd-one-out" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

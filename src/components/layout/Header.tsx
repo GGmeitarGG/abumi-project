@@ -9,10 +9,12 @@ const navLinks = [
   { href: "/", label: "בית", emoji: "🏠" },
   { href: "/games", label: "משחקים", emoji: "🎮" },
   { href: "/brain-games", label: "חשיבה", emoji: "🧠" },
+  { href: "/challenges", label: "אתגרים", emoji: "🧩" },
   { href: "/gallery", label: "גלריה", emoji: "🖼️" },
   { href: "/coloring", label: "צביעה", emoji: "🎨" },
   { href: "/calm", label: "רוגע", emoji: "🌙" },
   { href: "/parents", label: "הורים", emoji: "👨‍👩‍👧" },
+  { href: "/contact", label: "צור קשר", emoji: "📬" },
 ];
 
 export function Header() {

@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 interface Country {
   flag: string;
@@ -83,12 +85,17 @@ export default function FlagQuizPage() {
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("flag-quiz");
 
   useEffect(() => {
     return () => {
       if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (gameState === "gameover" && score > 0) submitScore(score);
+  }, [gameState, score, submitScore]);
 
   const startGame = useCallback(() => {
     setRounds(generateRounds());
@@ -131,7 +138,9 @@ export default function FlagQuizPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -230,6 +239,11 @@ export default function FlagQuizPage() {
           </div>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="flag-quiz" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

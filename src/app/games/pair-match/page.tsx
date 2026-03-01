@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Category = "חיות" | "מדינות" | "הפכים";
 
@@ -65,6 +67,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export default function PairMatchPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("pair-match");
   const [phase, setPhase] = useState<"menu" | "play" | "end">("menu");
   const [cat, setCat] = useState<Category>("חיות");
   const [leftItems, setLeftItems] = useState<PairItem[]>([]);
@@ -123,6 +126,10 @@ export default function PairMatchPage() {
       setPhase("end");
     }
   }, [matched, phase, stopTimer]);
+
+  useEffect(() => {
+    if (phase === "end" && elapsed > 0) submitScore(elapsed);
+  }, [phase, elapsed, submitScore]);
 
   const checkMatch = (leftIdx: number, rightIdx: number) => {
     setMoves((m) => m + 1);
@@ -189,7 +196,9 @@ export default function PairMatchPage() {
   const catInfo = PAIR_DATA[cat];
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/games"
         className="mb-4 sm:mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -297,6 +306,11 @@ export default function PairMatchPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="pair-match" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

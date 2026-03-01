@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 interface FallingItem {
   id: number;
@@ -32,6 +34,7 @@ const ENCOURAGING = [
 ];
 
 export default function CatchStarsPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("catch-stars");
   const [playing, setPlaying] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [score, setScore] = useState(0);
@@ -60,6 +63,8 @@ export default function CatchStarsPage() {
   }, []);
 
   useEffect(() => cleanup, [cleanup]);
+
+  useEffect(() => { if (gameOver && score > 0) submitScore(score); }, [gameOver, score, submitScore]);
 
   const spawnItem = useCallback(() => {
     const rand = Math.random();
@@ -222,7 +227,9 @@ export default function CatchStarsPage() {
   const progress = (timeLeft / GAME_DURATION) * 100;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-4 sm:mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -323,6 +330,11 @@ export default function CatchStarsPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="catch-stars" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 const GRID_SIZE = 10;
 const HEBREW_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת";
@@ -114,6 +116,7 @@ function cellKey(r: number, c: number): string {
 }
 
 export default function WordSearchPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("word-search");
   const [puzzleIndex, setPuzzleIndex] = useState(() =>
     Math.floor(Math.random() * PUZZLES.length),
   );
@@ -142,6 +145,8 @@ export default function WordSearchPage() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
+
+  useEffect(() => { if (gameOver && timer > 0) submitScore(timer); }, [gameOver, timer, submitScore]);
 
   const startTimer = useCallback(() => {
     if (started) return;
@@ -239,7 +244,9 @@ export default function WordSearchPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-4 sm:mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -349,6 +356,11 @@ export default function WordSearchPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="word-search" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

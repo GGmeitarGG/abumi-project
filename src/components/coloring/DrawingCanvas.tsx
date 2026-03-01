@@ -30,6 +30,26 @@ const SIZES = [
   { label: "גדול", value: 24 },
 ];
 
+const FONTS = [
+  { name: "Rubik", label: "רוביק" },
+  { name: "Heebo", label: "חיבו" },
+  { name: "Assistant", label: "אסיסטנט" },
+  { name: "Varela Round", label: "ורלה" },
+  { name: "Frank Ruhl Libre", label: "פרנק" },
+  { name: "Secular One", label: "סקולר" },
+  { name: "Suez One", label: "סואץ" },
+];
+
+const TEXT_SIZES = [
+  { label: "קטן", value: 20 },
+  { label: "רגיל", value: 32 },
+  { label: "גדול", value: 48 },
+  { label: "ענק", value: 72 },
+];
+
+const GOOGLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&family=Assistant:wght@400;700&family=Varela+Round&family=Frank+Ruhl+Libre:wght@400;700&family=Secular+One&family=Suez+One&display=swap";
+
 interface EditData {
   id: string;
   title: string;
@@ -50,10 +70,21 @@ export function DrawingCanvas() {
   const [publishTitle, setPublishTitle] = useState("");
   const [publishIsPublic, setPublishIsPublic] = useState(true);
   const [publishing, setPublishing] = useState(false);
-  const [publishResult, setPublishResult] = useState<"success" | "error" | null>(null);
+  const [publishResult, setPublishResult] = useState<
+    "success" | "error" | null
+  >(null);
 
   const [editData, setEditData] = useState<EditData | null>(null);
   const [editLoading, setEditLoading] = useState(false);
+
+  const [tool, setTool] = useState<"draw" | "text">("draw");
+  const [textFont, setTextFont] = useState("Rubik");
+  const [textSize, setTextSize] = useState(32);
+  const [textInput, setTextInput] = useState("");
+  const [textPos, setTextPos] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const [showTextDialog, setShowTextDialog] = useState(false);
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -72,7 +103,10 @@ export function DrawingCanvas() {
     const imageData = ctx?.getImageData(0, 0, canvas.width, canvas.height);
 
     canvas.width = parent.clientWidth;
-    canvas.height = Math.max(300, Math.min(parent.clientHeight, window.innerHeight * 0.55));
+    canvas.height = Math.max(
+      300,
+      Math.min(parent.clientHeight, window.innerHeight * 0.55)
+    );
 
     if (ctx && imageData) {
       ctx.putImageData(imageData, 0, 0);
@@ -95,6 +129,16 @@ export function DrawingCanvas() {
         }
       })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const id = "drawing-canvas-fonts";
+    if (document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = GOOGLE_FONTS_URL;
+    document.head.appendChild(link);
   }, []);
 
   useEffect(() => {
@@ -123,7 +167,10 @@ export function DrawingCanvas() {
           const ctx = canvas?.getContext("2d");
           if (!canvas || !ctx) return;
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+          const scale = Math.min(
+            canvas.width / img.width,
+            canvas.height / img.height
+          );
           const x = (canvas.width - img.width * scale) / 2;
           const y = (canvas.height - img.height * scale) / 2;
           ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
@@ -211,6 +258,39 @@ export function DrawingCanvas() {
     if (!canvas || !ctx) return true;
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     return !data.some((v, i) => i % 4 === 3 && v > 0);
+  };
+
+  const drawTextOnCanvas = async () => {
+    if (!textInput.trim() || !textPos) return;
+    const ctx = getCtx();
+    const canvas = canvasRef.current;
+    if (!ctx || !canvas) return;
+
+    saveState();
+
+    try {
+      await document.fonts.load(`${textSize}px "${textFont}"`);
+    } catch {}
+
+    ctx.font = `${textSize}px "${textFont}", sans-serif`;
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(textInput, textPos.x, textPos.y);
+
+    setShowTextDialog(false);
+    setTextInput("");
+    setTextPos(null);
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (tool === "text") {
+      const pos = getPos(e);
+      setTextPos(pos);
+      setShowTextDialog(true);
+      return;
+    }
+    startDraw(e);
   };
 
   const handlePublish = async () => {
@@ -309,8 +389,34 @@ export function DrawingCanvas() {
         </div>
       )}
 
-      {/* Toolbar - stacks vertically on mobile */}
+      {/* Toolbar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-edge bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+        {/* Tool toggle */}
+        <div className="flex gap-1">
+          <button
+            onClick={() => setTool("draw")}
+            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+              tool === "draw"
+                ? "bg-secondary text-heading shadow-sm"
+                : "bg-surface-hover text-body hover:bg-edge"
+            }`}
+          >
+            ✏️ ציור
+          </button>
+          <button
+            onClick={() => setTool("text")}
+            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+              tool === "text"
+                ? "bg-secondary text-heading shadow-sm"
+                : "bg-surface-hover text-body hover:bg-edge"
+            }`}
+          >
+            🔤 טקסט
+          </button>
+        </div>
+
+        <div className="hidden h-8 w-px bg-edge sm:block" />
+
         {/* Color palette */}
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {colors.map((c) => (
@@ -318,7 +424,9 @@ export function DrawingCanvas() {
               key={c}
               onClick={() => setColor(c)}
               className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 sm:h-9 sm:w-9 ${
-                color === c ? "border-heading scale-110 ring-2 ring-primary/40" : "border-edge"
+                color === c
+                  ? "border-heading scale-110 ring-2 ring-primary/40"
+                  : "border-edge"
               }`}
               style={{ backgroundColor: c }}
               aria-label={`צבע ${c}`}
@@ -328,23 +436,41 @@ export function DrawingCanvas() {
 
         <div className="hidden h-8 w-px bg-edge sm:block" />
 
-        {/* Size + Actions row on mobile */}
+        {/* Size + Actions row */}
         <div className="flex items-center justify-between gap-2 sm:contents">
-          <div className="flex gap-1">
-            {SIZES.map((s) => (
-              <button
-                key={s.value}
-                onClick={() => setSize(s.value)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
-                  size === s.value
-                    ? "bg-primary text-white"
-                    : "bg-surface-hover text-body hover:bg-edge"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          {tool === "draw" ? (
+            <div className="flex gap-1">
+              {SIZES.map((s) => (
+                <button
+                  key={s.value}
+                  onClick={() => setSize(s.value)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                    size === s.value
+                      ? "bg-primary text-white"
+                      : "bg-surface-hover text-body hover:bg-edge"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex gap-1">
+              {TEXT_SIZES.map((s) => (
+                <button
+                  key={s.value}
+                  onClick={() => setTextSize(s.value)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                    textSize === s.value
+                      ? "bg-primary text-white"
+                      : "bg-surface-hover text-body hover:bg-edge"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="hidden h-8 w-px bg-edge sm:block" />
 
@@ -373,19 +499,157 @@ export function DrawingCanvas() {
             </button>
           </div>
         </div>
+
+        {/* Font selector (text mode only) */}
+        {tool === "text" && (
+          <div className="flex w-full gap-1.5 overflow-x-auto sm:w-auto">
+            {FONTS.map((f) => (
+              <button
+                key={f.name}
+                onClick={() => setTextFont(f.name)}
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                  textFont === f.name
+                    ? "bg-primary text-white"
+                    : "bg-surface-hover text-body hover:bg-edge"
+                }`}
+                style={{ fontFamily: `"${f.name}", sans-serif` }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Text mode hint */}
+      {tool === "text" && (
+        <p className="text-center text-sm text-muted">
+          👆 לחצו על הקנבס במקום שבו תרצו להוסיף טקסט
+        </p>
+      )}
 
       <div className="overflow-hidden rounded-2xl border-2 border-edge bg-white sm:rounded-3xl">
         <canvas
           ref={canvasRef}
-          className="w-full cursor-crosshair touch-none"
+          className={`w-full touch-none ${
+            tool === "text" ? "cursor-text" : "cursor-crosshair"
+          }`}
           style={{ minHeight: "300px" }}
-          onPointerDown={startDraw}
+          onPointerDown={handlePointerDown}
           onPointerMove={draw}
           onPointerUp={endDraw}
           onPointerLeave={endDraw}
         />
       </div>
+
+      {/* Text input dialog */}
+      {showTextDialog && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 animate-fade-in sm:items-center sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowTextDialog(false);
+              setTextInput("");
+              setTextPos(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-sm rounded-t-3xl bg-surface p-6 animate-slide-up sm:rounded-3xl sm:animate-pop">
+            <h3 className="mb-4 text-center text-xl font-bold text-heading">
+              🔤 הוספת טקסט
+            </h3>
+
+            <input
+              type="text"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && textInput.trim()) drawTextOnCanvas();
+              }}
+              placeholder="כתבו כאן..."
+              autoFocus
+              className="mb-3 w-full rounded-2xl border border-edge bg-page px-4 py-3 text-heading placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              style={{
+                fontFamily: `"${textFont}", sans-serif`,
+                fontSize: `${Math.min(textSize, 32)}px`,
+              }}
+            />
+
+            <div className="mb-3">
+              <p className="mb-2 text-xs font-medium text-muted">גופן</p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {FONTS.map((f) => (
+                  <button
+                    key={f.name}
+                    onClick={() => setTextFont(f.name)}
+                    className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                      textFont === f.name
+                        ? "bg-primary text-white"
+                        : "bg-surface-hover text-body hover:bg-edge"
+                    }`}
+                    style={{ fontFamily: `"${f.name}", sans-serif` }}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <p className="mb-2 text-xs font-medium text-muted">גודל</p>
+              <div className="flex gap-1.5">
+                {TEXT_SIZES.map((s) => (
+                  <button
+                    key={s.value}
+                    onClick={() => setTextSize(s.value)}
+                    className={`flex-1 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                      textSize === s.value
+                        ? "bg-primary text-white"
+                        : "bg-surface-hover text-body hover:bg-edge"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {textInput.trim() && (
+              <div
+                className="mb-4 overflow-hidden rounded-2xl border border-edge bg-page p-4 text-center"
+                style={{
+                  fontFamily: `"${textFont}", sans-serif`,
+                  fontSize: `${Math.min(textSize, 48)}px`,
+                  color,
+                  lineHeight: 1.4,
+                }}
+              >
+                {textInput}
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                onClick={drawTextOnCanvas}
+                disabled={!textInput.trim()}
+                className="flex-1 rounded-2xl bg-primary py-3 font-medium text-white transition-all hover:bg-primary-dark disabled:opacity-50"
+              >
+                🔤 הוסף
+              </button>
+              <button
+                onClick={() => {
+                  setShowTextDialog(false);
+                  setTextInput("");
+                  setTextPos(null);
+                }}
+                className="rounded-2xl border border-edge bg-surface px-5 py-3 font-medium text-body transition-colors hover:bg-surface-hover"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showPublish && (
         <div

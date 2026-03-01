@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Choice = "rock" | "paper" | "scissors";
 type Result = "win" | "lose" | "draw";
@@ -39,6 +41,7 @@ const ENCOURAGING = [
 ];
 
 export default function RockPaperScissorsPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("rock-paper-scissors");
   const [scores, setScores] = useState({ wins: 0, losses: 0, draws: 0 });
   const [round, setRound] = useState(0);
   const [playerChoice, setPlayerChoice] = useState<Choice | null>(null);
@@ -57,6 +60,8 @@ export default function RockPaperScissorsPage() {
   }, []);
 
   useEffect(() => cleanup, [cleanup]);
+
+  useEffect(() => { if (gameOver && scores.wins > 0) submitScore(scores.wins); }, [gameOver, scores.wins, submitScore]);
 
   const play = useCallback((choice: Choice) => {
     if (animating || gameOver) return;
@@ -115,7 +120,9 @@ export default function RockPaperScissorsPage() {
     : "❓";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -204,6 +211,11 @@ export default function RockPaperScissorsPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="rock-paper-scissors" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

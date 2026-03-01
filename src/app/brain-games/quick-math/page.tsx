@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 const GAME_DURATION = 30;
 
@@ -60,6 +62,7 @@ function generateProblem(score: number): { question: string; answer: number } {
 }
 
 export default function QuickMathPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("quick-math");
   const [state, setState] = useState<"idle" | "playing" | "done">("idle");
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -105,6 +108,10 @@ export default function QuickMathPage() {
     }
   }, [state, problem]);
 
+  useEffect(() => {
+    if (state === "done" && score > 0) submitScore(score);
+  }, [state, score, submitScore]);
+
   const submitAnswer = useCallback(() => {
     if (state !== "playing" || !answer.trim()) return;
 
@@ -143,7 +150,9 @@ export default function QuickMathPage() {
   const progressPercent = (timeLeft / GAME_DURATION) * 100;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/brain-games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -266,6 +275,11 @@ export default function QuickMathPage() {
           </div>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="quick-math" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -7,6 +7,8 @@ export interface GameConfig {
 }
 
 export const GAME_CONFIGS: Record<string, GameConfig> = {
+  "tic-tac-toe": { id: "tic-tac-toe", name: "איקס עיגול", emoji: "❌", unit: "ניצחונות", direction: "higher" },
+  "word-guess": { id: "word-guess", name: "נחש מילה", emoji: "📝", unit: "ניצחונות", direction: "higher" },
   snake: { id: "snake", name: "נחש", emoji: "🐍", unit: "נקודות", direction: "higher" },
   "whack-a-mole": { id: "whack-a-mole", name: "הכה בחפרפרת", emoji: "🔨", unit: "פגיעות", direction: "higher" },
   "math-quiz": { id: "math-quiz", name: "חידון חשבון", emoji: "🔢", unit: "נכונות", direction: "higher" },

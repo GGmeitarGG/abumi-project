@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Difficulty = "קל" | "בינוני" | "קשה";
 
@@ -69,6 +71,7 @@ const TOTAL = 15;
 const QUESTION_TIME = 20;
 
 export default function NumberSequencePage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("number-sequence");
   const [diff, setDiff] = useState<Difficulty>("קל");
   const [phase, setPhase] = useState<"menu" | "play" | "end">("menu");
   const [round, setRound] = useState<Round | null>(null);
@@ -144,6 +147,10 @@ export default function NumberSequencePage() {
     }
   }, [timeLeft, phase, fb, goNext]);
 
+  useEffect(() => {
+    if (phase === "end" && score > 0) submitScore(score);
+  }, [phase, score, submitScore]);
+
   const answer = (opt: number) => {
     if (!round || fb) return;
     stop();
@@ -154,7 +161,9 @@ export default function NumberSequencePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -266,6 +275,11 @@ export default function NumberSequencePage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="number-sequence" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

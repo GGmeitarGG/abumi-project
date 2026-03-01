@@ -41,6 +41,14 @@ export const categoryCards: CategoryCard[] = [
     color: "bg-secondary-light",
   },
   {
+    id: "challenges",
+    emoji: "🧩",
+    title: "אתגרים",
+    href: "/challenges",
+    description: "אתגרי תמונות מהנים — נסו לפתור וגלו את התשובה!",
+    color: "bg-secondary-light",
+  },
+  {
     id: "gallery",
     emoji: "🖼️",
     title: "גלריית ציורים",

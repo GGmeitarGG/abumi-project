@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Difficulty = "קל" | "בינוני" | "קשה";
 
@@ -32,6 +34,7 @@ function scrambleWord(word: string): string[] {
 const GAME_TIME = 120;
 
 export default function WordScramblePage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("word-scramble");
   const [diff, setDiff] = useState<Difficulty>("קל");
   const [phase, setPhase] = useState<"menu" | "play" | "end">("menu");
   const [wordList, setWordList] = useState<string[]>([]);
@@ -121,6 +124,10 @@ export default function WordScramblePage() {
     [stop],
   );
 
+  useEffect(() => {
+    if (phase === "end" && score > 0) submitScore(score);
+  }, [phase, score, submitScore]);
+
   const handleLetterClick = (scrIdx: number) => {
     if (selected.includes(scrIdx) || feedback === "correct") return;
     if (feedback === "wrong") setFeedback(null);
@@ -192,7 +199,9 @@ export default function WordScramblePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -350,6 +359,11 @@ export default function WordScramblePage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="word-scramble" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

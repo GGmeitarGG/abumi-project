@@ -71,6 +71,31 @@ async function main() {
     },
   });
 
+  const defaultReasons = [
+    "בעיה טכנית באתר",
+    "משחק לא עובד",
+    "הצעה לשיפור",
+    "בקשה להוספת משחק",
+    "בעיה בהתחברות",
+    "דיווח על תוכן לא הולם",
+    "שאלה כללית",
+    "בעיה בצביעה או ציור",
+    "בקשה למחיקת חשבון",
+    "אחר",
+  ];
+
+  const existingReasons = await prisma.contactReason.count();
+  if (existingReasons === 0) {
+    for (let i = 0; i < defaultReasons.length; i++) {
+      await prisma.contactReason.create({
+        data: { label: defaultReasons[i], sortOrder: i },
+      });
+    }
+    console.log(`Created ${defaultReasons.length} default contact reasons`);
+  } else {
+    console.log(`Contact reasons already exist (${existingReasons}), skipping`);
+  }
+
   console.log("Site config initialized");
 }
 

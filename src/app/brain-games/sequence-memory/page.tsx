@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Phase = "idle" | "showing" | "input" | "success" | "fail" | "gameover";
 
@@ -10,6 +12,7 @@ function generateSequence(length: number): number[] {
 }
 
 export default function SequenceMemoryPage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("sequence-memory");
   const [phase, setPhase] = useState<Phase>("idle");
   const [sequence, setSequence] = useState<number[]>([]);
   const [showIndex, setShowIndex] = useState(0);
@@ -69,6 +72,10 @@ export default function SequenceMemoryPage() {
     }
   }, [phase, level, startRound]);
 
+  useEffect(() => {
+    if (phase === "gameover" && level > 0) submitScore(level);
+  }, [phase, level, submitScore]);
+
   const submitAnswer = useCallback(
     (input: string[]) => {
       const correct = input.every(
@@ -127,7 +134,9 @@ export default function SequenceMemoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/brain-games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -301,6 +310,11 @@ export default function SequenceMemoryPage() {
           </div>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="sequence-memory" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

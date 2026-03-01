@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
-const WORDS = [
+interface WordItem {
+  word: string;
+  hint: string;
+}
+
+const FALLBACK_WORDS: WordItem[] = [
   { word: "שמש", hint: "מאירה ביום" },
   { word: "ירח", hint: "מאיר בלילה" },
   { word: "כוכב", hint: "נוצץ בשמיים" },
@@ -28,17 +35,34 @@ const WORDS = [
 
 const HEBREW_LETTERS = "אבגדהוזחטיכלמנסעפצקרשת".split("");
 
-function getRandomWord() {
-  return WORDS[Math.floor(Math.random() * WORDS.length)];
-}
-
 export default function WordGuessPage() {
-  const [currentWord, setCurrentWord] = useState(() => getRandomWord());
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("word-guess");
+  const [wordPool, setWordPool] = useState<WordItem[]>(FALLBACK_WORDS);
+  const [currentWord, setCurrentWord] = useState<WordItem>(() => FALLBACK_WORDS[Math.floor(Math.random() * FALLBACK_WORDS.length)]);
   const [guessed, setGuessed] = useState<Set<string>>(new Set());
   const [wrongCount, setWrongCount] = useState(0);
   const [wins, setWins] = useState(0);
   const [showHint, setShowHint] = useState(false);
+  const hasFetched = useRef(false);
   const MAX_WRONG = 6;
+
+  useEffect(() => {
+    if (hasFetched.current) return;
+    hasFetched.current = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/questions/word-guess");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.questions?.length > 0) {
+            const words = data.questions as WordItem[];
+            setWordPool(words);
+            setCurrentWord(words[Math.floor(Math.random() * words.length)]);
+          }
+        }
+      } catch { /* use fallback */ }
+    })();
+  }, []);
 
   const wordLetters = currentWord.word.split("");
   const revealed = wordLetters.map((l) => (guessed.has(l) ? l : "_"));
@@ -46,12 +70,16 @@ export default function WordGuessPage() {
   const lost = wrongCount >= MAX_WRONG;
   const gameOver = won || lost;
 
+  useEffect(() => {
+    if (won && wins > 0) submitScore(wins);
+  }, [won, wins, submitScore]);
+
   const newGame = useCallback(() => {
-    setCurrentWord(getRandomWord());
+    setCurrentWord(wordPool[Math.floor(Math.random() * wordPool.length)]);
     setGuessed(new Set());
     setWrongCount(0);
     setShowHint(false);
-  }, []);
+  }, [wordPool]);
 
   const handleGuess = (letter: string) => {
     if (gameOver || guessed.has(letter)) return;
@@ -70,11 +98,10 @@ export default function WordGuessPage() {
     }
   };
 
-  const hangmanParts = ["🙂", "👤", "🫲", "🫱", "🦵", "🦶"];
-  const visibleParts = hangmanParts.slice(0, wrongCount);
-
   return (
-    <div className="mx-auto max-w-lg px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -149,6 +176,11 @@ export default function WordGuessPage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="word-guess" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

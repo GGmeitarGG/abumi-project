@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 interface Fact {
   statement: string;
@@ -9,7 +11,7 @@ interface Fact {
   explanation: string;
 }
 
-const FACTS: Fact[] = [
+const FALLBACK_FACTS: Fact[] = [
   { statement: "לדולפינים יש שמות", isTrue: true, explanation: "דולפינים משתמשים בצלילים ייחודיים כדי לקרוא זה לזה" },
   { statement: "השמש היא כוכב", isTrue: true, explanation: "השמש היא כוכב ננסי צהוב" },
   { statement: "לעכבישים יש 6 רגליים", isTrue: false, explanation: "לעכבישים יש 8 רגליים" },
@@ -23,28 +25,9 @@ const FACTS: Fact[] = [
   { statement: "כוכב הלכת הגדול ביותר הוא צדק", isTrue: true, explanation: "צדק הוא כוכב הלכת הגדול במערכת השמש" },
   { statement: "לפינגווינים יש ברכיים", isTrue: true, explanation: "הברכיים שלהם מוסתרות בתוך הגוף" },
   { statement: "המים חמים קופאים מהר יותר ממים קרים", isTrue: true, explanation: "תופעה זו נקראת אפקט מפמבה" },
-  { statement: "יש יותר כוכבים ביקום מגרגירי חול על כדור הארץ", isTrue: true, explanation: "ההערכה היא שיש כ-200 ביליון טריליון כוכבים" },
   { statement: "ברקים לא פוגעים באותו מקום פעמיים", isTrue: false, explanation: "ברקים יכולים לפגוע באותו מקום הרבה פעמים" },
-  { statement: "לג׳ירפה יש אותו מספר חוליות צוואר כמו לאדם", isTrue: true, explanation: "לשניהם 7 חוליות צוואר" },
-  { statement: "נמלים יכולות לשאת פי 50 ממשקלן", isTrue: true, explanation: "השרירים שלהן חזקים מאוד ביחס לגודלן" },
-  { statement: "שבלולים ישנים 3 שנים ברציפות", isTrue: true, explanation: "שבלולים יכולים לישון עד 3 שנים בתנאים קיצוניים" },
-  { statement: "העין האנושית יכולה להבחין במיליון צבעים", isTrue: true, explanation: "העין מבחינה בכ-10 מיליון גוונים שונים" },
-  { statement: "קנגורו לא יכול ללכת אחורה", isTrue: true, explanation: "המבנה של הרגליים והזנב מונע הליכה לאחור" },
-  { statement: "מוח האדם לא מרגיש כאב", isTrue: true, explanation: "למוח עצמו אין קולטני כאב" },
-  { statement: "שיער אדם גדל מהר יותר בחורף", isTrue: false, explanation: "שיער גדל מהר יותר בקיץ" },
-  { statement: "חתולים יכולים לטעום מתוק", isTrue: false, explanation: "לחתולים אין קולטנים למתוק" },
-  { statement: "עפרון ממוצע יכול לצייר קו באורך 56 ק״מ", isTrue: true, explanation: "עפרון מכיל מספיק גרפיט לקו ארוך מאוד" },
-  { statement: "ציפורניים גדלות באותה מהירות", isTrue: false, explanation: "ציפורני הידיים גדלות מהר יותר מציפורני הרגליים" },
-  { statement: "לכל אדם טביעת לשון ייחודית", isTrue: true, explanation: "טביעת הלשון ייחודית כמו טביעת אצבע" },
   { statement: "סוסים יכולים לישון בעמידה", isTrue: true, explanation: "לסוסים יש מנגנון נעילת רגליים" },
-  { statement: "המדבר הגדול ביותר בעולם הוא סהרה", isTrue: false, explanation: "אנטארקטיקה היא המדבר הגדול ביותר" },
-  { statement: "לתות שדה יש זרעים מבחוץ", isTrue: true, explanation: "תות שדה הוא הפרי היחיד עם זרעים מבחוץ" },
-  { statement: "הכוכב הקרוב ביותר לשמש הוא מאדים", isTrue: false, explanation: "כוכב חמה הוא הקרוב ביותר לשמש" },
-  { statement: "תנינים לא יכולים להוציא לשון", isTrue: true, explanation: "הלשון שלהם מחוברת לרצפת הפה" },
-  { statement: "לזברה פסים שחורים על רקע לבן", isTrue: false, explanation: "לזברה פסים לבנים על רקע שחור" },
 ];
-
-const TOTAL_ROUNDS = 15;
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -58,11 +41,13 @@ function shuffle<T>(arr: T[]): T[] {
 export default function TrueOrFalsePage() {
   const [gameState, setGameState] = useState<"menu" | "playing" | "gameover">("menu");
   const [facts, setFacts] = useState<Fact[]>([]);
+  const [totalRounds, setTotalRounds] = useState(15);
   const [currentRound, setCurrentRound] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("true-or-false");
 
   useEffect(() => {
     return () => {
@@ -70,8 +55,30 @@ export default function TrueOrFalsePage() {
     };
   }, []);
 
-  const startGame = useCallback(() => {
-    setFacts(shuffle(FACTS).slice(0, TOTAL_ROUNDS));
+  useEffect(() => {
+    if (gameState === "gameover" && score > 0) submitScore(score);
+  }, [gameState, score, submitScore]);
+
+  const startGame = useCallback(async () => {
+    try {
+      const res = await fetch("/api/questions/true-or-false");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.questions?.length > 0) {
+          setFacts(data.questions as Fact[]);
+          setTotalRounds(data.questions.length);
+          setCurrentRound(0);
+          setScore(0);
+          setFeedback(null);
+          setShowExplanation(false);
+          setGameState("playing");
+          return;
+        }
+      }
+    } catch { /* fallback */ }
+    const shuffled = shuffle(FALLBACK_FACTS).slice(0, 15);
+    setFacts(shuffled);
+    setTotalRounds(shuffled.length);
     setCurrentRound(0);
     setScore(0);
     setFeedback(null);
@@ -91,7 +98,7 @@ export default function TrueOrFalsePage() {
     feedbackTimeout.current = setTimeout(() => {
       setFeedback(null);
       setShowExplanation(false);
-      if (currentRound + 1 >= TOTAL_ROUNDS) {
+      if (currentRound + 1 >= totalRounds) {
         setGameState("gameover");
       } else {
         setCurrentRound((r) => r + 1);
@@ -99,19 +106,21 @@ export default function TrueOrFalsePage() {
     }, 1500);
   };
 
-  const progress = ((currentRound + 1) / TOTAL_ROUNDS) * 100;
+  const progress = ((currentRound + 1) / totalRounds) * 100;
   const fact = facts[currentRound];
 
   const getMessage = () => {
-    if (score === TOTAL_ROUNDS) return "מושלם! אתה יודע הכל! 🧠";
-    if (score >= 12) return "מדהים! ידע כללי מרשים! 🌟";
-    if (score >= 8) return "כל הכבוד! המשך ללמוד! 👏";
-    if (score >= 5) return "לא רע! יש עוד הרבה לגלות! 💪";
+    if (score === totalRounds) return "מושלם! אתה יודע הכל! 🧠";
+    if (score >= totalRounds * 0.8) return "מדהים! ידע כללי מרשים! 🌟";
+    if (score >= totalRounds * 0.5) return "כל הכבוד! המשך ללמוד! 👏";
+    if (score >= totalRounds * 0.3) return "לא רע! יש עוד הרבה לגלות! 💪";
     return "ניסיון טוב! נסה שוב! 🔄";
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -123,7 +132,7 @@ export default function TrueOrFalsePage() {
         <div className="rounded-3xl bg-lavender p-8 text-center">
           <p className="mb-4 text-6xl">🤔</p>
           <p className="mb-2 text-xl font-bold text-heading">מוכנים לאתגר?</p>
-          <p className="mb-6 text-body">{TOTAL_ROUNDS} עובדות מעניינות - נכון או לא?</p>
+          <p className="mb-6 text-body">עובדות מעניינות - נכון או לא?</p>
           <button
             onClick={startGame}
             className="rounded-2xl bg-primary px-8 py-3 font-medium text-white transition-all hover:bg-primary-dark hover:shadow-md"
@@ -136,7 +145,7 @@ export default function TrueOrFalsePage() {
       {gameState === "playing" && fact && (
         <>
           <div className="mb-4 flex items-center justify-between text-sm text-body">
-            <span>שאלה {currentRound + 1} מתוך {TOTAL_ROUNDS}</span>
+            <span>שאלה {currentRound + 1} מתוך {totalRounds}</span>
             <span>✅ {score} נכונות</span>
           </div>
           <div className="mb-6 overflow-hidden rounded-full bg-edge">
@@ -202,7 +211,7 @@ export default function TrueOrFalsePage() {
         <div className="animate-pop rounded-3xl bg-peach-light p-8 text-center">
           <p className="mb-2 text-4xl">🎉</p>
           <p className="text-2xl font-bold text-heading">
-            {score} מתוך {TOTAL_ROUNDS}
+            {score} מתוך {totalRounds}
           </p>
           <p className="mt-2 text-lg text-body">{getMessage()}</p>
           <div className="mt-6 flex justify-center gap-3">
@@ -215,6 +224,11 @@ export default function TrueOrFalsePage() {
           </div>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="true-or-false" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 const DIFFICULTIES = [
   { label: "קל", size: 10 },
@@ -62,6 +64,7 @@ function generateMaze(size: number): number[][] {
 }
 
 export default function MazePage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("maze");
   const [diffIndex, setDiffIndex] = useState(1);
   const [maze, setMaze] = useState<number[][]>([]);
   const [player, setPlayer] = useState({ r: 1, c: 1 });
@@ -103,6 +106,10 @@ export default function MazePage() {
       setRunning(false);
     }
   }, [player, goal, won, maze]);
+
+  useEffect(() => {
+    if (won && seconds > 0) submitScore(seconds);
+  }, [won, seconds, submitScore]);
 
   const move = useCallback(
     (dr: number, dc: number) => {
@@ -158,7 +165,9 @@ export default function MazePage() {
   const gridCols = DIFFICULTIES[diffIndex].size * 2 + 1;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link
         href="/brain-games"
         className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover"
@@ -278,6 +287,11 @@ export default function MazePage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="maze" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

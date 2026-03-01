@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Difficulty = "קל" | "בינוני" | "קשה";
 
@@ -13,7 +15,7 @@ interface TriviaQuestion {
   category: string;
 }
 
-const QUESTIONS: TriviaQuestion[] = [
+const FALLBACK_QUESTIONS: TriviaQuestion[] = [
   { question: "מהי הפלנטה הגדולה ביותר במערכת השמש?", options: ["מאדים", "צדק", "שבתאי", "נפטון"], answer: "צדק", difficulty: "קל", category: "🔬 מדע" },
   { question: "כמה רגליים לתמנון?", options: ["6", "8", "10", "12"], answer: "8", difficulty: "קל", category: "🐾 חיות" },
   { question: "מהי בירת צרפת?", options: ["לונדון", "ברלין", "פריז", "מדריד"], answer: "פריז", difficulty: "קל", category: "🌍 גיאוגרפיה" },
@@ -28,37 +30,9 @@ const QUESTIONS: TriviaQuestion[] = [
   { question: "מהו האוקיינוס הגדול ביותר?", options: ["האטלנטי", "השקט", "ההודי", "הצפוני"], answer: "השקט", difficulty: "בינוני", category: "🌍 גיאוגרפיה" },
   { question: "כמה עצמות יש בגוף האדם הבוגר?", options: ["186", "206", "226", "256"], answer: "206", difficulty: "קשה", category: "🔬 מדע" },
   { question: "מהי המדינה הגדולה ביותר בעולם?", options: ["סין", "ארה״ב", "קנדה", "רוסיה"], answer: "רוסיה", difficulty: "בינוני", category: "🌍 גיאוגרפיה" },
-  { question: "באיזה כוכב לכת יש טבעות?", options: ["צדק", "שבתאי", "נפטון", "כולם"], answer: "כולם", difficulty: "קשה", category: "🔬 מדע" },
-  { question: "מהי השפה הנפוצה ביותר בעולם?", options: ["אנגלית", "ספרדית", "סינית", "הינדי"], answer: "סינית", difficulty: "בינוני", category: "🌍 גיאוגרפיה" },
-  { question: "כמה לבבות לתמנון?", options: ["1", "2", "3", "4"], answer: "3", difficulty: "קשה", category: "🐾 חיות" },
   { question: "מהו ההר הגבוה ביותר בעולם?", options: ["קילימנג׳רו", "אוורסט", "מון בלאן", "K2"], answer: "אוורסט", difficulty: "קל", category: "🌍 גיאוגרפיה" },
-  { question: "מי צייר את המונה ליזה?", options: ["פיקאסו", "ואן גוך", "דה וינצ׳י", "מיכלאנג׳לו"], answer: "דה וינצ׳י", difficulty: "בינוני", category: "📚 היסטוריה" },
-  { question: "מהי החיה הגדולה ביותר שחיה אי פעם?", options: ["דינוזאור", "לוויתן כחול", "כריש מגלודון", "פיל"], answer: "לוויתן כחול", difficulty: "בינוני", category: "🐾 חיות" },
-  { question: "כמה דקות יש ביום?", options: ["1,240", "1,340", "1,440", "1,540"], answer: "1,440", difficulty: "בינוני", category: "🧠 ידע כללי" },
-  { question: "מהי בירת יפן?", options: ["אוסקה", "טוקיו", "קיוטו", "הירושימה"], answer: "טוקיו", difficulty: "קל", category: "🌍 גיאוגרפיה" },
-  { question: "מאיזה חומר עשוי יהלום?", options: ["זכוכית", "מתכת", "פחמן", "סיליקון"], answer: "פחמן", difficulty: "בינוני", category: "🔬 מדע" },
-  { question: "מי היה הנשיא הראשון של ארצות הברית?", options: ["לינקולן", "וושינגטון", "ג׳פרסון", "אדמס"], answer: "וושינגטון", difficulty: "בינוני", category: "📚 היסטוריה" },
-  { question: "כמה צלעות יש בגוף האדם?", options: ["20", "22", "24", "26"], answer: "24", difficulty: "קשה", category: "🔬 מדע" },
-  { question: "מהו הנהר הארוך ביותר בעולם?", options: ["הנילוס", "האמזונס", "המיסיסיפי", "היאנגצה"], answer: "הנילוס", difficulty: "בינוני", category: "🌍 גיאוגרפיה" },
-  { question: "לאיזו חיה יש את השינה הארוכה ביותר?", options: ["חתול", "דב", "שבלול", "עטלף"], answer: "שבלול", difficulty: "קשה", category: "🐾 חיות" },
-  { question: "כמה שחקנים יש בקבוצת כדורגל?", options: ["9", "10", "11", "12"], answer: "11", difficulty: "קל", category: "🧠 ידע כללי" },
-  { question: "מאיזו מדינה מגיעה הפיצה?", options: ["צרפת", "ספרד", "איטליה", "יוון"], answer: "איטליה", difficulty: "קל", category: "🧠 ידע כללי" },
-  { question: "מהו הכוכב הקרוב ביותר לכדור הארץ?", options: ["נוגה", "מאדים", "כוכב חמה", "השמש"], answer: "השמש", difficulty: "קל", category: "🔬 מדע" },
-  { question: "באיזו שנה הומצא האינטרנט?", options: ["1969", "1983", "1991", "2000"], answer: "1983", difficulty: "קשה", category: "📚 היסטוריה" },
-  { question: "מהי החיה הכי רעילה בעולם?", options: ["נחש קוברה", "מדוזת קופסה", "עקרב", "עכביש"], answer: "מדוזת קופסה", difficulty: "קשה", category: "🐾 חיות" },
-  { question: "כמה אוקיינוסים יש בעולם?", options: ["3", "4", "5", "6"], answer: "5", difficulty: "קל", category: "🌍 גיאוגרפיה" },
-  { question: "מהו המתכת היקרה ביותר?", options: ["זהב", "כסף", "פלטינה", "רודיום"], answer: "רודיום", difficulty: "קשה", category: "🔬 מדע" },
-  { question: "כמה כרומוזומים יש לאדם?", options: ["23", "44", "46", "48"], answer: "46", difficulty: "קשה", category: "🔬 מדע" },
-  { question: "מהו הפרח הגדול ביותר בעולם?", options: ["חמנייה", "רפלזיה", "לוטוס", "שושנה"], answer: "רפלזיה", difficulty: "קשה", category: "🔬 מדע" },
-  { question: "באיזו מדינה הומצא השוקולד?", options: ["שווייץ", "בלגיה", "מקסיקו", "צרפת"], answer: "מקסיקו", difficulty: "בינוני", category: "📚 היסטוריה" },
-  { question: "מי כתב את הארי פוטר?", options: ["ג׳יי קיי רולינג", "רואלד דאל", "סי אס לואיס", "טולקין"], answer: "ג׳יי קיי רולינג", difficulty: "קל", category: "🧠 ידע כללי" },
-  { question: "כמה כוכבי לכת יש במערכת השמש?", options: ["7", "8", "9", "10"], answer: "8", difficulty: "קל", category: "🔬 מדע" },
-  { question: "מהי העיר הגדולה ביותר בעולם?", options: ["ניו יורק", "טוקיו", "שנחאי", "מקסיקו סיטי"], answer: "טוקיו", difficulty: "בינוני", category: "🌍 גיאוגרפיה" },
-  { question: "כמה גרם יש בקילוגרם?", options: ["10", "100", "1000", "10000"], answer: "1000", difficulty: "קל", category: "🧠 ידע כללי" },
-  { question: "מהי החיה האיטית ביותר בעולם?", options: ["צב", "עצלן", "שבלול", "חמור"], answer: "עצלן", difficulty: "בינוני", category: "🐾 חיות" },
 ];
 
-const TOTAL_ROUNDS = 15;
 const TIME_PER_QUESTION = 15;
 
 function shuffle<T>(arr: T[]): T[] {
@@ -80,6 +54,7 @@ const difficultyColor: Record<Difficulty, string> = {
 export default function TriviaPage() {
   const [gameState, setGameState] = useState<"menu" | "playing" | "gameover">("menu");
   const [questions, setQuestions] = useState<TriviaQuestion[]>([]);
+  const [totalRounds, setTotalRounds] = useState(15);
   const [currentRound, setCurrentRound] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<"correct" | "wrong" | "timeout" | null>(null);
@@ -87,6 +62,7 @@ export default function TriviaPage() {
   const [timeLeft, setTimeLeft] = useState(TIME_PER_QUESTION);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("trivia");
 
   const clearTimers = useCallback(() => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
@@ -95,16 +71,22 @@ export default function TriviaPage() {
 
   useEffect(() => clearTimers, [clearTimers]);
 
+  useEffect(() => {
+    if (gameState === "gameover" && score > 0) submitScore(score);
+  }, [gameState, score, submitScore]);
+
   const advanceRound = useCallback(() => {
     setFeedback(null);
     setSelectedAnswer(null);
     setTimeLeft(TIME_PER_QUESTION);
-    if (currentRound + 1 >= TOTAL_ROUNDS) {
-      setGameState("gameover");
-    } else {
-      setCurrentRound((r) => r + 1);
-    }
-  }, [currentRound]);
+    setCurrentRound((r) => {
+      if (r + 1 >= totalRounds) {
+        setGameState("gameover");
+        return r;
+      }
+      return r + 1;
+    });
+  }, [totalRounds]);
 
   const startTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -133,10 +115,32 @@ export default function TriviaPage() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [gameState, currentRound, feedback, startTimer]);
 
-  const startGame = useCallback(() => {
+  const startGame = useCallback(async () => {
     clearTimers();
-    const shuffled = shuffle(QUESTIONS).slice(0, TOTAL_ROUNDS);
+    try {
+      const res = await fetch("/api/questions/trivia");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.questions?.length > 0) {
+          const fetched = data.questions.map((q: TriviaQuestion) => ({
+            ...q,
+            options: shuffle(q.options),
+          }));
+          setQuestions(fetched);
+          setTotalRounds(fetched.length);
+          setCurrentRound(0);
+          setScore(0);
+          setFeedback(null);
+          setSelectedAnswer(null);
+          setTimeLeft(TIME_PER_QUESTION);
+          setGameState("playing");
+          return;
+        }
+      }
+    } catch { /* fallback */ }
+    const shuffled = shuffle(FALLBACK_QUESTIONS).slice(0, 15);
     setQuestions(shuffled.map((q) => ({ ...q, options: shuffle(q.options) })));
+    setTotalRounds(shuffled.length);
     setCurrentRound(0);
     setScore(0);
     setFeedback(null);
@@ -159,14 +163,14 @@ export default function TriviaPage() {
     feedbackTimeout.current = setTimeout(advanceRound, 1000);
   };
 
-  const progress = ((currentRound + 1) / TOTAL_ROUNDS) * 100;
+  const progress = ((currentRound + 1) / totalRounds) * 100;
   const question = questions[currentRound];
 
   const getMessage = () => {
-    if (score === TOTAL_ROUNDS) return "גאון! תשובות מושלמות! 🏆";
-    if (score >= 12) return "מדהים! ידע מרשים! 🌟";
-    if (score >= 8) return "כל הכבוד! ממש טוב! 👏";
-    if (score >= 5) return "יפה! תמשיך ללמוד! 💪";
+    if (score === totalRounds) return "גאון! תשובות מושלמות! 🏆";
+    if (score >= totalRounds * 0.8) return "מדהים! ידע מרשים! 🌟";
+    if (score >= totalRounds * 0.5) return "כל הכבוד! ממש טוב! 👏";
+    if (score >= totalRounds * 0.3) return "יפה! תמשיך ללמוד! 💪";
     return "ניסיון טוב! נסה שוב! 🔄";
   };
 
@@ -174,7 +178,9 @@ export default function TriviaPage() {
     timeLeft > 10 ? "text-heading" : timeLeft > 5 ? "text-orange-600" : "text-red-600";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -186,7 +192,7 @@ export default function TriviaPage() {
         <div className="rounded-3xl bg-rose-light p-8 text-center">
           <p className="mb-4 text-6xl">🎓</p>
           <p className="mb-2 text-xl font-bold text-heading">מוכנים לאתגר?</p>
-          <p className="mb-2 text-body">{TOTAL_ROUNDS} שאלות טריוויה מגוונות</p>
+          <p className="mb-2 text-body">שאלות טריוויה מגוונות</p>
           <p className="mb-6 text-sm text-muted">⏱️ {TIME_PER_QUESTION} שניות לכל שאלה</p>
           <button
             onClick={startGame}
@@ -200,7 +206,7 @@ export default function TriviaPage() {
       {gameState === "playing" && question && (
         <>
           <div className="mb-4 flex items-center justify-between text-sm text-body">
-            <span>שאלה {currentRound + 1} מתוך {TOTAL_ROUNDS}</span>
+            <span>שאלה {currentRound + 1} מתוך {totalRounds}</span>
             <span className={`text-xl font-bold ${timerColor}`}>⏱️ {timeLeft}</span>
             <span>✅ {score} נכונות</span>
           </div>
@@ -274,7 +280,7 @@ export default function TriviaPage() {
         <div className="animate-pop rounded-3xl bg-peach-light p-8 text-center">
           <p className="mb-2 text-4xl">🎉</p>
           <p className="text-2xl font-bold text-heading">
-            {score} מתוך {TOTAL_ROUNDS}
+            {score} מתוך {totalRounds}
           </p>
           <p className="mt-2 text-lg text-body">{getMessage()}</p>
           <div className="mt-6 flex justify-center gap-3">
@@ -287,6 +293,11 @@ export default function TriviaPage() {
           </div>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="trivia" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
+import { useGameScore } from "@/hooks/useGameScore";
+import { Leaderboard } from "@/components/games/Leaderboard";
 
 type Player = "X" | "O" | null;
 type Board = Player[];
@@ -51,6 +53,7 @@ function getBestMove(board: Board): number {
 }
 
 export default function TicTacToePage() {
+  const { personalBest, leaderboard, loading: lbLoading, submitScore } = useGameScore("tic-tac-toe");
   const [board, setBoard] = useState<Board>(Array(9).fill(null));
   const [isPlayerTurn, setIsPlayerTurn] = useState(true);
   const [vsComputer, setVsComputer] = useState(true);
@@ -60,6 +63,10 @@ export default function TicTacToePage() {
   const winLine = getWinningLine(board);
   const isDraw = !winner && board.every((c) => c !== null);
   const gameOver = !!winner || isDraw;
+
+  useEffect(() => {
+    if (vsComputer && winner === "X" && scores.x > 0) submitScore(scores.x);
+  }, [vsComputer, winner, scores.x, submitScore]);
 
   const resetBoard = useCallback(() => {
     setBoard(Array(9).fill(null));
@@ -113,7 +120,9 @@ export default function TicTacToePage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
+        <div className="flex-1">
       <Link href="/games" className="mb-4 sm:mb-6 inline-block rounded-xl px-3 py-1.5 text-sm text-body transition-colors hover:bg-surface-hover">
         → חזרה למשחקים
       </Link>
@@ -185,6 +194,11 @@ export default function TicTacToePage() {
           </button>
         </div>
       )}
+        </div>
+        <div className="w-full lg:w-72 lg:flex-shrink-0">
+          <Leaderboard gameId="tic-tac-toe" personalBest={personalBest} leaderboard={leaderboard} loading={lbLoading} />
+        </div>
+      </div>
     </div>
   );
 }
