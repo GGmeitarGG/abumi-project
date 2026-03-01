@@ -1,0 +1,27 @@
+{
+  "name": "אבומי — בית דיגיטלי חם במקלט",
+  "short_name": "אבומי",
+  "description": "משחקים, ציורים ופעילויות מרגיעות לילדים ומשפחות במקלט",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fdf8f3",
+  "theme_color": "#7cb9e8",
+  "dir": "rtl",
+  "lang": "he",
+  "categories": ["games", "kids", "education"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,26 +1,150 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-base: #fdf8f3;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f5f0eb;
+  --text-main: #2d2b3d;
+  --text-sub: #6b6880;
+  --text-dim: #9b98a8;
+  --border-soft: #e8e5e0;
+  --shadow-soft: 0 2px 16px rgba(0, 0, 0, 0.06);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+@theme {
+  --color-primary: #7cb9e8;
+  --color-primary-light: #d4eaf7;
+  --color-primary-dark: #4a8abf;
+  --color-secondary: #c4b5d4;
+  --color-secondary-light: #e8dff5;
+  --color-mint: #a8d8b9;
+  --color-mint-light: #d5f0e0;
+  --color-peach: #ffdab9;
+  --color-peach-light: #fff0e0;
+  --color-rose: #f0b8c8;
+  --color-rose-light: #fce0e8;
+  --color-cream: #fdf8f3;
+  --color-lavender: #e8dff5;
+
+  --font-sans: var(--font-rubik), "Rubik", system-ui, sans-serif;
+
+  --animate-breathe-in: breathe-in 4s ease-in-out forwards;
+  --animate-breathe-hold: breathe-hold 4s ease-in-out forwards;
+  --animate-breathe-out: breathe-out 6s ease-in-out forwards;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 2s ease-in-out infinite;
+  --animate-fade-in: fade-in 0.5s ease-out forwards;
+  --animate-slide-up: slide-up 0.5s ease-out forwards;
+  --animate-bounce-gentle: bounce-gentle 2s ease-in-out infinite;
+  --animate-wiggle: wiggle 0.5s ease-in-out;
+  --animate-pop: pop 0.3s ease-out;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--bg-base);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-heading: var(--text-main);
+  --color-body: var(--text-sub);
+  --color-muted: var(--text-dim);
+  --color-edge: var(--border-soft);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes breathe-in {
+  from { transform: scale(0.6); }
+  to { transform: scale(1.25); }
+}
+@keyframes breathe-hold {
+  from { transform: scale(1.25); }
+  to { transform: scale(1.25); }
+}
+@keyframes breathe-out {
+  from { transform: scale(1.25); }
+  to { transform: scale(0.6); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bounce-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+}
+@keyframes pop {
+  0% { transform: scale(0.95); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-base);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
+
+.safe-bottom {
+  padding-bottom: var(--safe-bottom);
+}
+
+.safe-top {
+  padding-top: var(--safe-top);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-surface);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-soft);
+  border-radius: 999px;
+}
+
+::selection {
+  background: #c4b5d480;
+}
+
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 0;
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .hover\:scale-\[1\.02\]:hover,
+  .hover\:scale-\[1\.03\]:hover {
+    transform: none;
+  }
+}
+
+input, textarea, select {
+  font-size: 16px;
 }

@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🏠 אבומי — בית דיגיטלי חם במקלט
 
-## Getting Started
+A warm, calming entertainment website for kids and families staying in shelters during wartime.
+Built with love, softness, and emotional safety in mind.
 
-First, run the development server:
+## ✨ Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **🎮 Games** — Embedded HTML5 games with one-click play, search, and favorites
+- **🧠 Brain Games** — Memory match, reaction time test, click speed challenge
+- **🎨 Coloring** — Free-draw canvas with colors, brush sizes, undo, and save
+- **🌙 Calm Corner** — Breathing exercises and ambient sound generator (rain, ocean, wind, tones)
+- **👨‍👩‍👧 Parents** — Tips for managing stress, plus emergency hotline numbers
+- **🌓 Dark Mode** — Soft dark theme toggle
+- **📱 Mobile-First** — Fully responsive, RTL Hebrew layout
+- **♿ Accessible** — Semantic HTML, ARIA labels, keyboard-friendly
+
+## 🛠 Tech Stack
+
+| Layer      | Technology          |
+|------------|---------------------|
+| Framework  | Next.js 16 (App Router) |
+| UI         | React 19            |
+| Styling    | Tailwind CSS 4      |
+| Language   | TypeScript          |
+| Fonts      | Rubik (Google Fonts, Hebrew + Latin) |
+
+## 📁 Project Structure
+
+```
+src/
+├── app/                    # Next.js App Router pages
+│   ├── page.tsx            # Homepage
+│   ├── games/              # Embedded games section
+│   ├── brain-games/        # Mini-games hub
+│   │   ├── memory/         # Memory card game
+│   │   ├── reaction/       # Reaction time test
+│   │   └── click-speed/    # Click speed challenge
+│   ├── coloring/           # Drawing canvas
+│   ├── calm/               # Breathing + sounds
+│   └── parents/            # Parent tips + hotlines
+├── components/
+│   ├── layout/             # Header, Footer
+│   ├── home/               # Hero, CategoryCards
+│   ├── games/              # GameCard, GameGrid
+│   ├── calm/               # BreathingExercise, SoundPlayer
+│   ├── coloring/           # DrawingCanvas
+│   └── ui/                 # ThemeToggle, Skeleton
+├── context/                # ThemeProvider (dark mode)
+├── hooks/                  # useFavorites
+└── data/                   # Content data (games, tips)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🚀 Getting Started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Prerequisites
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Node.js 18+ installed
+- npm or yarn
 
-## Learn More
+### Install & Run
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Install dependencies
+npm install
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Start dev server
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Then open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Deploy on Vercel
+### Build for Production
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run build
+npm start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🎨 Design Philosophy
+
+This site prioritizes **emotional safety** for children in stressful situations:
+
+- **Soft pastel colors** — no harsh reds or aggressive contrast
+- **Rounded UI** — everything feels gentle and approachable
+- **Large touch targets** — easy to use on mobile, even for small hands
+- **Calming animations** — smooth, slow, never jarring
+- **Hebrew RTL** — fully right-to-left with native Hebrew font
+- **No clutter** — clean layouts with lots of breathing room
+
+## 🌍 Future Plans
+
+- Multi-language support (Arabic, English)
+- Offline PWA mode for shelter use
+- More mini-games and activities
+- Audio stories for bedtime
+- Community-contributed content
